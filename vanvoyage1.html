@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VanVoyage Pro - Japan Campervan Trip Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .brand { font-family: 'Space Grotesk', sans-serif; }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .day-card { animation: slideIn 0.5s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .route-line {
+            position: absolute;
+            left: 24px;
+            top: 60px;
+            bottom: -20px;
+            width: 2px;
+            background: linear-gradient(to bottom, #667eea, #764ba2);
+        }
+        .day-marker { box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2); }
+        .checkbox-wrapper input:checked + div { background-color: #4f46e5; border-color: #4f46e5; }
+        .checkbox-wrapper input:checked + div svg { display: block; }
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #667eea;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .mountain-card { transition: all 0.3s; border: 2px solid transparent; }
+        .mountain-card:hover { border-color: #667eea; transform: scale(1.02); }
+        .mountain-card.selected { border-color: #667eea; background-color: #eef2ff; }
+        .difficulty-easy { background-color: #10b981; }
+        .difficulty-moderate { background-color: #f59e0b; }
+        .difficulty-hard { background-color: #ef4444; }
+        .difficulty-expert { background-color: #7c3aed; }
+        .tier-top100 { border-left: 4px solid #7c3aed; }
+        .tier-highlyrated { border-left: 4px solid #f59e0b; }
+        .tier-easy { border-left: 4px solid #10b981; }
+        .tier-multiday { border-left: 4px solid #ef4444; }
+        .onsen-tattoo-friendly { position: relative; }
+        .onsen-tattoo-friendly::after {
+            content: "🉑";
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: white;
+            border-radius: 50%;
+            padding: 2px;
+            font-size: 12px;
+        }
+        .michi-premium { border-left: 4px solid #fbbf24; }
+        .brewery-stop { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); }
+        .rest-day { background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); }
+        .hiking-day { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+        .cooking-night { border: 2px solid #10b981; }
+        .sento-option { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
+        .warning-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+        }
+        .tooltip {
+            visibility: hidden;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #1f2937;
+            color: white;
+            text-align: center;
+            padding: 8px 12px;
+            border-radius: 6px;
+            white-space: nowrap;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .has-tooltip:hover .tooltip { visibility: visible; opacity: 1; }
+        .ferry-route { background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); border-left: 4px solid #4f46e5; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    </svg>
+                    <span class="brand text-2xl font-bold text-gray-900">VanVoyage Pro</span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#" class="text-gray-700 hover:text-indigo-600 font-medium">How it Works</a>
+                    <a href="#" class="text-gray-700 hover:text-indigo-600 font-medium">Mountain Database</a>
+                    <a href="#" class="text-gray-700 hover:text-indigo-600 font-medium">Onsen Guide</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="relative bg-white overflow-hidden">
+        <div class="max-w-7xl mx-auto">
+            <div class="relative z-10 pb-8 bg-white sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32">
+                <main class="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 lg:mt-20 lg:px-8 xl:mt-28">
+                    <div class="sm:text-center lg:text-left">
+                        <h1 class="text-4xl tracking-tight font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
+                            <span class="block xl:inline">Ultimate Japan</span>
+                            <span class="block gradient-text">Campervan Planner</span>
+                        </h1>
+                        <p class="mt-3 text-base text-gray-500 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
+                            60-day loop trips, 400+ mountains, wild onsen, brewery routes, tattoo-friendly filters, and smart van-life planning.
+                        </p>
+                    </div>
+                </main>
+            </div>
+        </div>
+        <div class="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
+            <img class="h-56 w-full object-cover sm:h-72 md:h-96 lg:w-full lg:h-full" src="https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80" alt="Campervan in Japan mountains">
+        </div>
+    </div>
+
+    <!-- Step 1: Basic Trip Info -->
+    <div id="step1" class="max-w-4xl mx-auto px-4 py-12 -mt-10 relative z-20">
+        <div class="bg-white rounded-2xl shadow-xl p-8 card-hover">
+            <div class="flex items-center mb-6">
+                <span class="bg-indigo-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold mr-3">1</span>
+                <h2 class="text-2xl font-bold text-gray-900">Trip Overview</h2>
+            </div>
+            
+            <form id="basicForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Start & End Location (Car Rental)</label>
+                        <select id="startLocation" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                            <option value="tokyo">Tokyo (Chiba/Narita/Haneda)</option>
+                            <option value="osaka">Osaka (Kansai Airport)</option>
+                            <option value="nagoya">Nagoya (Chubu Centrair)</option>
+                            <option value="fukuoka">Fukuoka</option>
+                            <option value="sapporo">Sapporo (New Chitose)</option>
+                            <option value="hiroshima">Hiroshima</option>
+                            <option value="sendai">Sendai</option>
+                            <option value="niigata">Niigata</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Trip Duration (Days)</label>
+                        <input type="number" id="totalDays" min="1" max="60" value="7" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                        <p class="text-xs text-gray-500 mt-1">Maximum 60 days</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                        <input type="date" id="tripStartDate" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Budget Level</label>
+                        <select id="budgetLevel" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                            <option value="budget">Budget (¥8,000/day)</option>
+                            <option value="moderate" selected>Moderate (¥15,000/day)</option>
+                            <option value="comfort">Comfort (¥25,000/day)</option>
+                            <option value="luxury">Luxury (¥40,000+/day)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Operating Hours Warning -->
+                <div class="warning-box rounded-lg p-4">
+                    <div class="flex items-start space-x-3">
+                        <svg class="w-6 h-6 text-yellow-700 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <div>
+                            <h4 class="font-bold text-yellow-900 mb-1">⚠️ Important: Operating Hours Vary</h4>
+                            <p class="text-sm text-yellow-800">
+                                Restaurant, onsen, and bakery hours change by season and day. <strong>Always verify on Google Maps or Tabelog before visiting.</strong> We provide typical hours but they may change. Late arrivals may need convenience store fallback.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50 rounded-lg p-4">
+                    <label class="flex items-center space-x-3 cursor-pointer mb-3">
+                        <input type="checkbox" id="hasTattoo" class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300">
+                        <div>
+                            <span class="block text-sm font-medium text-gray-900">I have tattoos</span>
+                            <span class="block text-xs text-gray-500">Will filter for tattoo-friendly onsen and sento only</span>
+                        </div>
+                    </label>
+                </div>
+
+                <button type="button" onclick="goToStep2()" class="w-full bg-indigo-600 text-white font-bold py-4 px-8 rounded-lg hover:bg-indigo-700 transform hover:scale-[1.02] transition-all duration-200 shadow-lg flex items-center justify-center space-x-2">
+                    <span>Next: Select Regions & Route</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Step 2: Region Selection -->
+    <div id="step2" class="hidden max-w-6xl mx-auto px-4 py-12">
+        <div class="bg-white rounded-2xl shadow-xl p-8 card-hover">
+            <div class="flex items-center mb-6">
+                <span class="bg-indigo-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold mr-3">2</span>
+                <h2 class="text-2xl font-bold text-gray-900">Build Your Route</h2>
+            </div>
+
+            <div class="mb-6 p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                <p class="text-sm text-blue-800">
+                    <strong>Loop Trip Mode:</strong> Starting from <span id="displayStart" class="font-bold">Tokyo</span>, select regions to visit. We'll optimize a circular route to minimize backtracking.
+                </p>
+            </div>
+
+            <!-- Ferry Options -->
+            <div class="mb-6 p-4 bg-indigo-50 rounded-lg border-l-4 border-indigo-500">
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" id="includeFerry" class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 border-gray-300">
+                    <div>
+                        <span class="block text-sm font-medium text-gray-900">Include ferry routes if efficient</span>
+                        <span class="block text-xs text-gray-500">Honshu-Hokkaido (Tsugaru Strait) or Niigata-Sado Island</span>
+                    </div>
+                </label>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6" id="regionGrid">
+                <!-- Regions populated by JS -->
+            </div>
+
+            <div class="flex justify-between">
+                <button onclick="goToStep1()" class="text-gray-600 hover:text-gray-800 font-medium px-6 py-3">Back</button>
+                <button onclick="goToStep3()" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition flex items-center space-x-2">
+                    <span>Next: Preferences</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Detailed Preferences -->
+    <div id="step3" class="hidden max-w-4xl mx-auto px-4 py-12">
+        <div class="bg-white rounded-2xl shadow-xl p-8 card-hover">
+            <div class="flex items-center mb-6">
+                <span class="bg-indigo-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold mr-3">3</span>
+                <h2 class="text-2xl font-bold text-gray-900">Travel Preferences</h2>
+            </div>
+
+            <div class="space-y-8">
+                <!-- Consecutive Hiking Days -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Maximum Consecutive Hiking Days</label>
+                    <select id="consecutiveDays" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                        <option value="2">2 days (Recommended for most)</option>
+                        <option value="3">3 days (Good fitness required)</option>
+                        <option value="4">4 days (Very fit hikers only)</option>
+                        <option value="5">5 days (Expert only)</option>
+                        <option value="6">6 days (Extreme)</option>
+                        <option value="7">7 days (Ultra-endurance)</option>
+                    </select>
+                    <p class="text-xs text-gray-500 mt-2">⚠️ More than 3 days requires excellent fitness and recovery planning</p>
+                </div>
+
+                <!-- Parking Preference -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Overnight Parking Preference</label>
+                    <div class="space-y-3">
+                        <label class="flex items-center space-x-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="parking" value="free" class="w-4 h-4 text-indigo-600" checked>
+                            <div>
+                                <span class="block font-medium">Free Priority</span>
+                                <span class="text-sm text-gray-500">Michi-no-eki, scenic spots, wild onsen parking. Paid only if necessary (trailhead, safety).</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center space-x-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="parking" value="paid" class="w-4 h-4 text-indigo-600">
+                            <div>
+                                <span class="block font-medium">Paid Priority</span>
+                                <span class="text-sm text-gray-500">RV parks, onsen hotels, campings with full facilities. Free only if exceptional.</span>
+                            </div>
+                        </label>
+                        <label class="flex items-center space-x-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                            <input type="radio" name="parking" value="mixed" class="w-4 h-4 text-indigo-600">
+                            <div>
+                                <span class="block font-medium">Mixed - Smart Select</span>
+                                <span class="text-sm text-gray-500">Free for travel days, paid after hikes or on rest days.</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dietary Restrictions -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Dietary Restrictions</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="vegetarian" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🥬 Vegetarian</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="vegan" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🌱 Vegan</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="noBeef" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🚫 No Beef</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="noPork" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🚫 No Pork</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="noOffal" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🚫 No Offal</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="noSeafood" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🚫 No Seafood</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="halal" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">☪️ Halal</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="glutenFree" class="dietary-restriction hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🌾 Gluten Free</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Interests -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Interests</label>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="hiking" id="interestHiking" class="interest-check hidden" onchange="toggleHikingSection()">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition bg-green-50">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🥾 Hiking</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="onsen" class="interest-check hidden" checked>
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">♨️ Onsen</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="temples" class="interest-check hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">⛩️ Temples</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="food" class="interest-check hidden" checked>
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🍜 Food</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="breweries" class="interest-check hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition bg-yellow-50">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🍶 Breweries</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="coastal" class="interest-check hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🌊 Coastal</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="culture" class="interest-check hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">🎭 Culture</span>
+                            </div>
+                        </label>
+                        <label class="checkbox-wrapper cursor-pointer">
+                            <input type="checkbox" value="skiing" class="interest-check hidden">
+                            <div class="border-2 border-gray-200 rounded-lg p-3 flex items-center space-x-2 hover:border-indigo-300 transition">
+                                <svg class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <span class="text-sm font-medium">⛷️ Skiing</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Van Life Cooking -->
+                <div class="bg-green-50 rounded-lg p-4 border-2 border-green-200">
+                    <label class="flex items-center space-x-3 cursor-pointer mb-3">
+                        <input type="checkbox" id="vanCooking" class="w-5 h-5 text-green-600 rounded focus:ring-green-500 border-gray-300" checked>
+                        <div>
+                            <span class="block text-sm font-medium text-gray-900">Enable Van Kitchen Planning</span>
+                            <span class="block text-xs text-gray-500">Plan cooking nights based on local markets, scenic spots, and bakery access</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button onclick="goToStep2()" class="text-gray-600 hover:text-gray-800 font-medium px-6 py-3">Back</button>
+                <button onclick="goToStep4()" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition flex items-center space-x-2">
+                    <span>Next: Mountain Selection</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Mountain Selection -->
+    <div id="step4" class="hidden max-w-6xl mx-auto px-4 py-12">
+        <div class="bg-white rounded-2xl shadow-xl p-8 card-hover">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center">
+                    <span class="bg-indigo-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold mr-3">4</span>
+                    <h2 class="text-2xl font-bold text-gray-900">Select Mountains to Climb</h2>
+                </div>
+                <button onclick="skipToGenerate()" class="text-gray-500 hover:text-gray-700 text-sm underline">Skip this step</button>
+            </div>
+
+            <!-- Tier Filters -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                <button onclick="filterByTier('all')" class="tier-filter active bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium">All Tiers</button>
+                <button onclick="filterByTier('top100')" class="tier-filter bg-purple-100 text-purple-800 px-4 py-2 rounded-lg text-sm font-medium">🏆 Top 100</button>
+                <button onclick="filterByTier('highlyrated')" class="tier-filter bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg text-sm font-medium">⭐ Highly Rated</button>
+                <button onclick="filterByTier('easy')" class="tier-filter bg-green-100 text-green-800 px-4 py-2 rounded-lg text-sm font-medium">🌱 Short & Easy</button>
+            </div>
+
+            <!-- Other Filters -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Difficulty</label>
+                    <select id="difficultyFilter" onchange="filterMountains()" class="w-full px-3 py-2 rounded-lg border border-gray-300">
+                        <option value="all">All Levels</option>
+                        <option value="easy">Easy (Beginner)</option>
+                        <option value="moderate">Moderate (Some experience)</option>
+                        <option value="hard">Hard (Experienced)</option>
+                        <option value="expert">Expert (Technical)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Duration</label>
+                    <select id="durationFilter" onchange="filterMountains()" class="w-full px-3 py-2 rounded-lg border border-gray-300">
+                        <option value="all">Any Duration</option>
+                        <option value="short">Day Hike (1-4 hours)</option>
+                        <option value="medium">Long Day (5-8 hours)</option>
+                        <option value="long">Very Long (9-12 hours)</option>
+                        <option value="multiday">Multi-day (Overnight)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Region</label>
+                    <select id="regionFilter" onchange="filterMountains()" class="w-full px-3 py-2 rounded-lg border border-gray-300">
+                        <option value="all">All Regions</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Selected Mountains Preview -->
+            <div id="selectedMountains" class="mb-6 hidden">
+                <h3 class="font-bold text-gray-900 mb-2">Selected Mountains:</h3>
+                <div class="flex flex-wrap gap-2" id="selectedMountainsList"></div>
+            </div>
+
+            <!-- Mountains Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto" id="mountainsGrid">
+                <!-- Populated by JS -->
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button onclick="goToStep3()" class="text-gray-600 hover:text-gray-800 font-medium px-6 py-3">Back</button>
+                <button onclick="generateItinerary()" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition flex items-center space-x-2">
+                    <span>Generate Itinerary</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="hidden max-w-4xl mx-auto px-4 py-12 text-center">
+        <div class="loader mx-auto mb-4"></div>
+        <p class="text-gray-600 font-medium">Planning your epic route...</p>
+        <p class="text-sm text-gray-400 mt-2">Optimizing loop trajectory, calculating hiking days, finding tattoo-friendly onsen</p>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="hidden max-w-5xl mx-auto px-4 py-12">
+        <div class="flex justify-between items-end mb-8">
+            <div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Your Itinerary</h2>
+                <p class="text-gray-600" id="tripSummary"></p>
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="editItinerary()" class="bg-white border-2 border-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:border-indigo-500 hover:text-indigo-600 transition text-sm">
+                    Edit Details
+                </button>
+                <button onclick="resetPlanner()" class="text-indigo-600 hover:text-indigo-800 font-medium flex items-center space-x-1 text-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>New Trip</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Route Map Visualization -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h3 class="font-bold text-gray-900 mb-4">Route Overview</h3>
+            <div class="flex items-center justify-between overflow-x-auto pb-4" id="routeVisualization">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <div id="itineraryContainer" class="space-y-6 relative">
+            <!-- Itinerary days inserted here -->
+        </div>
+
+        <!-- Export Options -->
+        <div class="mt-8 flex justify-center space-x-4">
+            <button onclick="exportPDF()" class="bg-white border-2 border-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:border-indigo-500 hover:text-indigo-600 transition flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <span>Export PDF</span>
+            </button>
+            <button onclick="shareItinerary()" class="bg-white border-2 border-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:border-indigo-500 hover:text-indigo-600 transition flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                <span>Share</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Comprehensive Database
+        const prefectures = {
+            hokkaido: ["Hokkaido"],
+            tohoku: ["Aomori", "Iwate", "Miyagi", "Akita", "Yamagata", "Fukushima"],
+            kanto: ["Ibaraki", "Tochigi", "Gunma", "Saitama", "Chiba", "Tokyo", "Kanagawa"],
+            chubu: ["Niigata", "Toyama", "Ishikawa", "Fukui", "Yamanashi", "Nagano", "Gifu", "Shizuoka", "Aichi"],
+            kansai: ["Mie", "Shiga", "Kyoto", "Osaka", "Hyogo", "Nara", "Wakayama"],
+            chugoku: ["Tottori", "Shimane", "Okayama", "Hiroshima", "Yamaguchi"],
+            shikoku: ["Tokushima", "Kagawa", "Ehime", "Kochi"],
+            kyushu: ["Fukuoka", "Saga", "Nagasaki", "Kumamoto", "Oita", "Miyazaki", "Kagoshima"],
+            okinawa: ["Okinawa"]
+        };
+
+        // Mountain Database with Tiers
+        const mountainDatabase = [
+            // Tier 1: Top 100 (Hyakumeizan)
+            {name: "Mount Fuji", prefecture: "Yamanashi/Shizuoka", height: 3776, difficulty: "expert", duration: "multiday", time: "5-7 hours up, 3-4 down", trailhead: "Fuji Subaru Line 5th Station", elevationGain: 1475, bestSeason: "July 1 - September 10", parking: "5th Station Parking (¥1,000)", hut: "Goraiko-sanso", tattooOnsen: false, tier: "top100", region: "chubu"},
+            {name: "Mount Kita", prefecture: "Yamanashi", height: 3193, difficulty: "expert", duration: "long", time: "10-12 hours", trailhead: "Hirogawara", elevationGain: 1800, bestSeason: "July-October", parking: "Hirogawara Parking (Free)", hut: "Kita-dake Jinja", tattooOnsen: true, tier: "top100", region: "chubu"},
+            {name: "Mount Okuhotaka", prefecture: "Nagano/Gifu", height: 3190, difficulty: "expert", duration: "multiday", time: "2 days", trailhead: "Shin-hotaka", elevationGain: 1600, bestSeason: "July-September", parking: "Shin-hotaka Parking", hut: "Okuhotaka-dake Sanso", tattooOnsen: true, tier: "top100", region: "chubu"},
+            {name: "Mount Aino", prefecture: "Yamanashi/Shizuoka", height: 3190, difficulty: "hard", duration: "long", time: "8-10 hours", trailhead: "Hirogawara", elevationGain: 1400, bestSeason: "July-October", parking: "Hirogawara Parking", hut: "N/A", tattooOnsen: true, tier: "top100", region: "chubu"},
+            {name: "Mount Yari", prefecture: "Nagano/Gifu", height: 3180, difficulty: "expert", duration: "multiday", time: "2-3 days", trailhead: "Kamikochi", elevationGain: 1700, bestSeason: "July-September", parking: "Sawando Parking", hut: "Yari-ga-take Sanso", tattooOnsen: false, tier: "top100", region: "chubu"},
+            {name: "Mount Hotaka", prefecture: "Nagano/Gifu", height: 3190, difficulty: "expert", duration: "multiday", time: "2 days", trailhead: "Kamikochi", elevationGain: 1650, bestSeason: "July-September", parking: "Sawando Parking", hut: "Hotaka-dake Sanso", tattooOnsen: false, tier: "top100", region: "chubu"},
+            {name: "Mount Norikura", prefecture: "Nagano/Gifu", height: 3026, difficulty: "moderate", duration: "medium", time: "6-8 hours", trailhead: "Tatamidaira", elevationGain: 400, bestSeason: "June-October", parking: "Tatamidaira Parking (Free)", hut: "Norikura Kanko Hotel", tattooOnsen: true, tier: "top100", region: "chubu"},
+            {name: "Mount Tate", prefecture: "Toyama", height: 3015, difficulty: "moderate", duration: "medium", time: "5-7 hours", trailhead: "Tateyama Station", elevationGain: 500, bestSeason: "April-November", parking: "Tateyama Station Parking", hut: "Raichoso", tattooOnsen: true, tier: "top100", region: "chubu"},
+            {name: "Mount Haku", prefecture: "Ishikawa/Fukui", height: 2702, difficulty: "hard", duration: "long", time: "8-10 hours", trailhead: "Bettodeai", elevationGain: 1400, bestSeason: "July-October", parking: "Bettodeai Parking", hut: "Haku-san Jinja", tattooOnsen: true, tier: "top100", region: "chubu"},
+            {name: "Mount Myoko", prefecture: "Niigata", height: 2454, difficulty: "hard", duration: "long", time: "7-9 hours", trailhead: "Sasagamine", elevationGain: 1200, bestSeason: "July-October", parking: "Sasagamine Parking (Free)", hut: "Myoko-san Jinja", tattooOnsen: true, tier: "top100", region: "chubu"},
+            
+            // Tier 2: Highly Rated
+            {name: "Mount Takao", prefecture: "Tokyo", height: 599, difficulty: "easy", duration: "short", time: "1.5-2 hours", trailhead: "Takao-san-guchi", elevationGain: 400, bestSeason: "Year-round", parking: "Takao Station area (Free/Paid)", hut: "None needed", tattooOnsen: true, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Kintoki", prefecture: "Kanagawa", height: 1212, difficulty: "moderate", duration: "medium", time: "4-5 hours", trailhead: "Kintoki Jinja", elevationGain: 650, bestSeason: "Year-round", parking: "Kintoki Jinja Parking (Free)", hut: "None", tattooOnsen: true, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Mitsutoge", prefecture: "Yamanashi", height: 1785, difficulty: "moderate", duration: "medium", time: "5-6 hours", trailhead: "Mitsutoge Trailhead", elevationGain: 780, bestSeason: "Year-round", parking: "Mitsutoge Parking (Free)", hut: "None", tattooOnsen: true, tier: "highlyrated", region: "chubu"},
+            {name: "Mount Akagi", prefecture: "Gunma", height: 1828, difficulty: "easy", duration: "short", time: "4-5 hours", trailhead: "Kurobi-daira", elevationGain: 400, bestSeason: "Year-round", parking: "Kurobi-daira Parking (Free)", hut: "Kurobi Sanso", tattooOnsen: true, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Haruna", prefecture: "Gunma", height: 1449, difficulty: "easy", duration: "short", time: "3-4 hours", trailhead: "Haruna Jinja", elevationGain: 500, bestSeason: "Year-round", parking: "Haruna Jinja Parking (Free)", hut: "Haruna-san Jinja", tattooOnsen: true, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Shibutsu", prefecture: "Gunma", height: 2228, difficulty: "moderate", duration: "medium", time: "5-6 hours", trailhead: "Manza Onsen", elevationGain: 800, bestSeason: "June-October", parking: "Manza Onsen Parking", hut: "Shibutsu Hut", tattooOnsen: true, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Tanigawa", prefecture: "Gunma/Niigata", height: 1977, difficulty: "hard", duration: "long", time: "8-10 hours", trailhead: "Doai", elevationGain: 1200, bestSeason: "July-October", parking: "Doai Station Parking", hut: "Tanigawa-dake Hut", tattooOnsen: true, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Hiuchi", prefecture: "Niigata", height: 2462, difficulty: "hard", duration: "long", time: "7-9 hours", trailhead: "Oze", elevationGain: 1100, bestSeason: "July-September", parking: "Oze Parking", hut: "Hiuchi-san Hut", tattooOnsen: false, tier: "highlyrated", region: "kanto"},
+            {name: "Mount Hakuba", prefecture: "Nagano", height: 2932, difficulty: "hard", duration: "long", time: "8-10 hours", trailhead: "Sarukura", elevationGain: 1400, bestSeason: "July-September", parking: "Sarukura Parking", hut: "Hakuba Hut", tattooOnsen: true, tier: "highlyrated", region: "chubu"},
+            {name: "Mount Yatsugatake", prefecture: "Nagano/Yamanashi", height: 2899, difficulty: "hard", duration: "multiday", time: "2 days", trailhead: "Minoto", elevationGain: 1200, bestSeason: "July-October", parking: "Minoto Parking", hut: "Yatsugatake Hut", tattooOnsen: true, tier: "highlyrated", region: "chubu"},
+            
+            // Tier 3: Short & Easy (Recovery/Day trips)
+            {name: "Jigokudani Monkey Park Walk", prefecture: "Nagano", height: 850, difficulty: "easy", duration: "short", time: "30 min flat", trailhead: "Kanbayashi", elevationGain: 50, bestSeason: "Year-round (snow monkeys winter)", parking: "Kanbayashi Parking (¥500)", hut: "None", tattooOnsen: true, tier: "easy", region: "chubu"},
+            {name: "Oirase Gorge Walk", prefecture: "Aomori", height: 400, difficulty: "easy", duration: "short", time: "2-3 hours flat", trailhead: "Yakeyama", elevationGain: 100, bestSeason: "October (autumn peak)", parking: "Oirase Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "tohoku"},
+            {name: "Lake Kawaguchi Lakeside", prefecture: "Yamanashi", height: 900, difficulty: "easy", duration: "short", time: "1-2 hours flat", trailhead: "Lake Kawaguchi North Shore", elevationGain: 20, bestSeason: "Year-round", parking: "Free lakeside", hut: "None", tattooOnsen: true, tier: "easy", region: "chubu"},
+            {name: "Shuzenji Bamboo Grove", prefecture: "Shizuoka", height: 100, difficulty: "easy", duration: "short", time: "30 min flat", trailhead: "Shuzenji Town", elevationGain: 10, bestSeason: "Year-round", parking: "Shuzenji Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "chubu"},
+            {name: "Hakone Old Tokaido Road", prefecture: "Kanagawa", height: 600, difficulty: "easy", duration: "short", time: "1-2 hours", trailhead: "Hakone Checkpoint", elevationGain: 100, bestSeason: "Year-round", parking: "Hakone Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "kanto"},
+            {name: "Nikko Toshogu + Kanmangafuchi", prefecture: "Tochigi", height: 500, difficulty: "easy", duration: "short", time: "2 hours", trailhead: "Nikko Station", elevationGain: 150, bestSeason: "Year-round", parking: "Nikko Station Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "kanto"},
+            {name: "Lake Ashi Lakeside", prefecture: "Kanagawa", height: 700, difficulty: "easy", duration: "short", time: "1 hour flat", trailhead: "Hakone-machi", elevationGain: 10, bestSeason: "Year-round", parking: "Hakone-machi Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "kanto"},
+            {name: "Daimon-zaka Slope", prefecture: "Wakayama", height: 200, difficulty: "easy", duration: "short", time: "1 hour stone steps", trailhead: "Nachi-san", elevationGain: 150, bestSeason: "Year-round", parking: "Nachi Falls Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "kansai"},
+            {name: "Lake Yunoko Walk", prefecture: "Tochigi", height: 1400, difficulty: "easy", duration: "short", time: "1 hour flat", trailhead: "Yumoto", elevationGain: 20, bestSeason: "October (autumn)", parking: "Yumoto Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "kanto"},
+            {name: "Shiretoko Five Lakes Boardwalk", prefecture: "Hokkaido", height: 50, difficulty: "easy", duration: "short", time: "1-2 hours flat", trailhead: "Shiretoko Goko", elevationGain: 10, bestSeason: "May-September", parking: "Shiretoko Goko Parking (Free)", hut: "None", tattooOnsen: false, tier: "easy", region: "hokkaido"},
+            {name: "Furano Lavender Farm Walks", prefecture: "Hokkaido", height: 200, difficulty: "easy", duration: "short", time: "1 hour flat", trailhead: "Farm Tomita", elevationGain: 10, bestSeason: "July (lavender)", parking: "Farm Tomita Parking (Free)", hut: "None", tattooOnsen: false, tier: "easy", region: "hokkaido"},
+            {name: "Biei Patchwork Road", prefecture: "Hokkaido", height: 250, difficulty: "easy", duration: "short", time: "30 min per stop", trailhead: "Shikisai-no-oka", elevationGain: 20, bestSeason: "July-September", parking: "Free scenic spots", hut: "None", tattooOnsen: false, tier: "easy", region: "hokkaido"},
+            {name: "Gero Onsen Town Walk", prefecture: "Gifu", height: 400, difficulty: "easy", duration: "short", time: "1 hour flat", trailhead: "Gero Station", elevationGain: 20, bestSeason: "Year-round", parking: "Gero Station Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "chubu"},
+            {name: "Kurokawa Onsen Village", prefecture: "Kumamoto", height: 500, difficulty: "easy", duration: "short", time: "1 hour flat", trailhead: "Kurokawa Onsen", elevationGain: 50, bestSeason: "Year-round", parking: "Kurokawa Parking", hut: "None", tattooOnsen: true, tier: "easy", region: "kyushu"},
+            
+            // Tier 4: Multi-day Treks
+            {name: "Japan Alps Traverse", prefecture: "Nagano/Toyama", height: 3190, difficulty: "expert", duration: "multiday", time: "3-5 days", trailhead: "Kamikochi to Tateyama", elevationGain: 3000, bestSeason: "July-September", parking: "Sawando Parking", hut: "Multiple mountain huts", tattooOnsen: true, tier: "multiday", region: "chubu"},
+            {name: "Kumano Kodo Nakahechi", prefecture: "Wakayama/Mie", height: 800, difficulty: "moderate", duration: "multiday", time: "3-5 days", trailhead: "Takijiri-oji", elevationGain: 1500, bestSeason: "Year-round", parking: "Takijiri-oji Parking", hut: "Minshuku/guesthouses", tattooOnsen: true, tier: "multiday", region: "kansai"},
+            {name: "Shiretoko Crossing", prefecture: "Hokkaido", height: 1500, difficulty: "expert", duration: "multiday", time: "2 days", trailhead: "Rausu-dake", elevationGain: 1200, bestSeason: "July-September", parking: "Rausu Visitor Center", hut: "Rausu-dake Hut", tattooOnsen: false, tier: "multiday", region: "hokkaido"}
+        ];
+
+        // Onsen Database
+        const onsenDatabase = [
+            {name: "Takaragawa Onsen", prefecture: "Gunma", type: "Outdoor", price: "¥1,500", tattoo: true, swimsuit: false, mixed: false, hours: "9:00-18:00", notes: "Famous rotenburo by river"},
+            {name: "Kusatsu Onsen", prefecture: "Gunma", type: "Town", price: "¥800", tattoo: false, swimsuit: false, mixed: false, hours: "6:00-23:00", notes: "Yubatake central area"},
+            {name: "Shima Onsen", prefecture: "Gunma", type: "Riverside", price: "¥1,000", tattoo: true, swimsuit: false, mixed: false, hours: "10:00-21:00", notes: "Quiet, traditional"},
+            {name: "Manza Onsen", prefecture: "Gunma", type: "Mountain", price: "¥1,200", tattoo: true, swimsuit: false, mixed: false, hours: "11:00-20:00", notes: "High altitude, sulfur smell"},
+            {name: "Fuji Yurari Onsen", prefecture: "Yamanashi", type: "Outdoor", price: "¥1,300", tattoo: false, swimsuit: false, mixed: false, hours: "10:00-22:00", notes: "Fuji view bath"},
+            {name: "Saiko Yacho no Mori", prefecture: "Yamanashi", type: "Forest", price: "¥1,000", tattoo: true, swimsuit: false, mixed: false, hours: "11:00-20:00", notes: "Woodland setting"},
+            {name: "Tenzan Tohji-kyo", prefecture: "Kanagawa", type: "Hidden", price: "¥1,300", tattoo: true, swimsuit: false, mixed: false, hours: "11:00-20:00", notes: "Multiple pools, local secret"},
+            {name: "Hakone Yuryo", prefecture: "Kanagawa", type: "Outdoor", price: "¥1,200", tattoo: true, swimsuit: false, mixed: false, hours: "10:00-21:00", notes: "River view, tattoo OK with cover"},
+            {name: "Amagi Goyo Onsen", prefecture: "Shizuoka", type: "Wild", price: "¥0", tattoo: true, swimsuit: true, mixed: true, hours: "24h", notes: "Unmanned, riverside rock pools, no facilities"},
+            {name: "Jozankei Onsen", prefecture: "Hokkaido", type: "Riverside", price: "¥1,000", tattoo: false, swimsuit: false, mixed: false, hours: "10:00-21:00", notes: "Near Sapporo, autumn colors"},
+            {name: "Noboribetsu Onsen", prefecture: "Hokkaido", type: "Volcanic", price: "¥1,500", tattoo: false, swimsuit: false, mixed: false, hours: "9:00-21:00", notes: "Hell Valley views"},
+            {name: "Kurokawa Onsen", prefecture: "Kumamoto", type: "Village", price: "¥500-1,300", tattoo: true, swimsuit: false, mixed: false, hours: "Varies by ryokan", notes: "Rotenburo pass available"},
+            {name: "Beppu Hells", prefecture: "Oita", type: "Viewing", price: "¥400-2,000", tattoo: false, swimsuit: false, mixed: false, hours: "8:00-17:00", notes: "Viewing only, not bathing"},
+            {name: "Yufuin Onsen", prefecture: "Oita", type: "Town", price: "¥800-1,500", tattoo: false, swimsuit: false, mixed: false, hours: "Varies", notes: "Popular, crowded weekends"},
+            {name: "Kinosaki Onsen", prefecture: "Hyogo", type: "Town", price: "¥600-1,200", tattoo: false, swimsuit: false, mixed: false, hours: "7:00-23:00", notes: "7 public baths, yukata town"},
+            {name: "Arima Onsen", prefecture: "Hyogo", type: "Historic", price: "¥1,000-2,500", tattoo: false, swimsuit: false, mixed: false, hours: "Varies", notes: "Gold and silver springs"},
+            {name: "Shirahama Onsen", prefecture: "Wakayama", type: "Coastal", price: "¥1,000", tattoo: false, swimsuit: false, mixed: false, hours: "10:00-21:00", notes: "Ocean view bath"},
+            {name: "Yunomine Onsen", prefecture: "Wakayama", type: "Historic", price: "¥500", tattoo: true, swimsuit: false, mixed: false, hours: "6:00-21:30", notes: "UNESCO heritage, Tsuboyu bath"},
+            {name: "Dogo Onsen", prefecture: "Ehime", type: "Historic", price: "¥420-1,550", tattoo: false, swimsuit: false, mixed: false, hours: "6:00-23:00", notes: "Inspiration for Spirited Away"},
+            {name: "Beppu Beach Sand Bath", prefecture: "Oita", type: "Unique", price: "¥1,100", tattoo: true, swimsuit: true, mixed: true, hours: "8:30-17:30", notes: "Buried in hot sand, swimsuit required"}
+        ];
+
+        // Sento Database (Convenient urban baths)
+        const sentoDatabase = [
+            {name: "Jakotsu-yu", prefecture: "Kyoto", price: "¥1,000", tattoo: true, hours: "13:00-25:00", notes: "Tattoo-friendly, retro atmosphere", near: "Gion area"},
+            {name: "Nishiki-yu", prefecture: "Kyoto", price: "¥470", tattoo: false, hours: "15:30-22:30", notes: "Central location", near: "Nishiki Market"},
+            {name: "Takara-yu", prefecture: "Tokyo", price: "¥500", tattoo: false, hours: "15:30-23:30", notes: "Shibuya area, convenient", near: "Shibuya Station"},
+            {name: "Jakotsu-yu Asakusa", prefecture: "Tokyo", price: "¥1,000", tattoo: true, hours: "13:00-25:00", notes: "Tattoo-friendly chain", near: "Asakusa"},
+            {name: "Nagomi-yu", prefecture: "Osaka", price: "¥490", tattoo: false, hours: "15:00-24:00", notes: "Namba area, local favorite", near: "Namba Station"},
+            {name: "Shimanami Onsen", prefecture: "Hiroshima", price: "¥600", tattoo: true, hours: "12:00-22:00", notes: "Tattoo-friendly, cycling route", near: "Shimanami Kaido"},
+            {name: "Yayoi Sento", prefecture: "Shizuoka", price: "¥480", tattoo: false, hours: "15:00-23:00", notes: "Near Shuzenji", near: "Shuzenji Station"}
+        ];
+
+        // Ferry Database
+        const ferryDatabase = [
+            {
+                route: "Aomori (Honshu) ↔ Hakodate (Hokkaido)",
+                operator: "Tsugaru Kaikyo Ferry",
+                duration: "3.5-4 hours",
+                price: "¥2,500-5,000 (passenger), ¥20,000-40,000 (car)",
+                schedule: "6-8 daily departures",
+                notes: "Most popular Hokkaido route, book ahead in summer",
+                ports: {from: "Aomori Port", to: "Hakodate Port"}
+            },
+            {
+                route: "Niigata ↔ Sado Island",
+                operator: "Sado Kisen",
+                duration: "1-2.5 hours (jetfoil/car ferry)",
+                price: "¥6,000-13,000 roundtrip (car + passenger)",
+                schedule: "Frequent, hourly in summer",
+                notes: "Jetfoil faster but pricier, car ferry allows van",
+                ports: {from: "Niigata Port", to: "Ryotsu Port (Sado)"}
+            }
+        ];
+
+        // Brewery/Winery Database
+        const breweryDatabase = [
+            {name: "Yo-Ho Brewing", prefecture: "Nagano", type: "Craft Beer", location: "Karuizawa", rating: "High", tour: true, price: "¥1,000 tasting", hours: "11:00-20:00", notes: "Indy IPA famous, taproom available"},
+            {name: "Suntory Hakushu Distillery", prefecture: "Yamanashi", type: "Whisky", location: "Hokuto", rating: "Premium", tour: true, price: "¥3,000 tour", hours: "9:30-16:30", notes: "Reservation required, mountain water"},
+            {name: "Takara Shuzo", prefecture: "Kyoto", type: "Sake", location: "Fushimi", rating: "High", tour: true, price: "Free-¥1,000", hours: "9:30-17:00", notes: "Historic Fushimi sake district"},
+            {name: "Mercian Winery", prefecture: "Yamanashi", type: "Wine", location: "Koshu", rating: "High", tour: true, price: "¥1,000 tasting", hours: "10:00-17:00", notes: "Scenic vineyard, Koshu wine"},
+            {name: "Kirin Beer Park", prefecture: "Hokkaido", type: "Beer", location: "Sapporo", rating: "Medium", tour: true, price: "¥500", hours: "10:00-18:00", notes: "Factory tour, fresh beer"},
+            {name: "Asahi Beer Hakata", prefecture: "Fukuoka", type: "Beer", location: "Hakata", rating: "Medium", tour: true, price: "Free", hours: "9:30-16:00", notes: "Modern facility, free tasting"},
+            {name: "Chitosetsuru Sake Museum", prefecture: "Hokkaido", type: "Sake", location: "Sapporo", rating: "High", tour: true, price: "¥500", hours: "9:00-18:00", notes: "Hokkaido rice sake, historic"},
+            {name: "Tatenokawa Brewery", prefecture: "Yamagata", type: "Sake", location: "Sakata", rating: "Premium", tour: true, price: "¥1,000", hours: "9:00-17:00", notes: "Dewa Sanzan area, junmai daiginjo"},
+            {name: "Abashiri Beer", prefecture: "Hokkaido", type: "Craft Beer", location: "Abashiri", rating: "High", tour: false, price: "¥600", hours: "11:00-22:00", notes: "Drift ice beer, local ingredients"},
+            {name: "Hakone Beer", prefecture: "Kanagawa", type: "Craft Beer", location: "Hakone", rating: "High", tour: false, price: "¥800", hours: "11:00-20:00", notes: "Award-winning weizen, taproom"}
+        ];
+
+        // Restaurant Database (Sample by region)
+        const restaurantDatabase = {
+            yamanashi: [
+                {name: "Houtou Fudou", type: "Houtou (flat udon)", location: "Kawaguchi", price: "¥1,500", rating: "Tabelog 3.5+", hours: "11:00-20:00", specialty: "Pumpkin houtou in miso soup", notes: "Multiple locations, expect queues"},
+                {name: "Oshino Hakkai Soba", type: "Soba", location: "Oshino", price: "¥1,200", rating: "Local favorite", hours: "10:00-17:00", specialty: "Fresh wasabi soba", notes: "Near sacred ponds"},
+                {name: "Koshu Hoto Kanjukuya", type: "Houtou", location: "Koshu", price: "¥1,300", rating: "Michelin Bib", hours: "11:00-19:00", specialty: "Seasonal vegetable houtou", notes: "Reservation recommended weekends"}
+            ],
+            gunma: [
+                {name: "Yokokawa Shokudo", type: "Soba", location: "Yokokawa", price: "¥1,000", rating: "Tabelog 3.6+", hours: "11:00-15:00", specialty: "Sarashina soba, tempura", notes: "Historic post town"},
+                {name: "Takasago", type: "Yakitori", location: "Takasaki", price: "¥2,500", rating: "Local institution", hours: "17:00-23:00", specialty: "Charcoal grilled chicken", notes: "Locals' favorite, smoky atmosphere"},
+                {name: "Haruna Onsen Yubatake", type: "Onsen food", location: "Haruna", price: "¥1,800", rating: "Ryokan quality", hours: "11:30-14:00, 17:00-20:00", specialty: "Tofu dishes, mountain vegetables", notes: "Day-trip onsen meal"}
+            ],
+            kanagawa: [
+                {name: "Amazake Chaya", type: "Teahouse", location: "Hakone", price: "¥1,200", rating: "Historic", hours: "9:00-17:30", specialty: "Amazake, mochi", notes: "400-year-old teahouse, Old Tokaido road"},
+                {name: "Hakone Beer Hall", type: "Brewery food", location: "Hakone", price: "¥2,000", rating: "High", hours: "11:00-21:00", specialty: "Craft beer pairing menu", notes: "Tasting flights available"},
+                {name: "Tamura Ginkatsutei", type: "Tonkatsu", location: "Kamakura", price: "¥1,800", rating: "Tabelog 3.7+", hours: "11:00-20:00", specialty: "Kurobuta pork cutlet", notes: "Near Great Buddha"}
+            ],
+            tokyo: [
+                {name: "Tamahide", type: "Oyakodon", location: "Nihonbashi", price: "¥2,200", rating: "Historic", hours: "11:30-13:30, 17:00-19:30", specialty: "Original oyakodon (250 years)", notes: "Lunch course recommended, queue early"},
+                {name: "Sushi Dai", type: "Sushi", location: "Toyosu", price: "¥5,000", rating: "Michelin", hours: "5:30-14:00", specialty: "Omakase breakfast sushi", notes: "Queue 1-2 hours before opening"},
+                {name: "Ichiran Ramen", type: "Ramen", location: "Multiple", price: "¥1,000", rating: "Chain", hours: "24h", specialty: "Tonkotsu ramen", notes: "Reliable, solo dining booths"}
+            ],
+            nagano: [
+                {name: "Matsushiro Soba", type: "Soba", location: "Nagano City", price: "¥1,100", rating: "Tabelog 3.5+", hours: "11:00-19:00", specialty: "Shinshu soba, tempura", notes: "Historic Matsushiro area"},
+                {name: "Ogawa-ya", type: "Oyaki", location: "Nagano City", price: "¥500", rating: "Local favorite", hours: "9:00-18:00", specialty: "Stuffed buns, nozawana", notes: "Perfect snack, near Zenkoji"},
+                {name: "Shinshu Sake Brewery Restaurant", type: "Izakaya", location: "Suwa", price: "¥2,500", rating: "High", hours: "17:00-22:00", specialty: "Local sake pairing", notes: "Regional ingredients"}
+            ],
+            hokkaido: [
+                {name: "Sapporo Beer Garden", type: "Genghis Khan", location: "Sapporo", price: "¥3,500", rating: "Tourist favorite", hours: "11:30-22:00", specialty: "Lamb BBQ, beer", notes: "Historic brewery building"},
+                {name: "Soup Curry Garaku", type: "Soup Curry", location: "Sapporo", price: "¥1,500", rating: "Tabelog 3.8+", hours: "11:30-15:00, 17:00-20:30", specialty: "Rich soup curry", notes: "Expect long queues"},
+                {name: "Donburi Chaya", type: "Seafood bowl", location: "Hakodate", price: "¥2,000", rating: "Market fresh", hours: "5:00-14:00", specialty: "Kaisendon, uni", notes: "Morning market, super fresh"}
+            ]
+        };
+
+        // Bakery Database
+        const bakeryDatabase = {
+            tokyo: [
+                {name: "Bakery & Table", location: "Makuhari", hours: "7:00-20:00", specialty: "Shokupan, sandwiches", price: "¥800", notes: "Good for breakfast before drive"},
+                {name: "Viron", location: "Marunouchi", hours: "8:00-21:00", specialty: "French bread, croissants", price: "¥600", notes: "Authentic French, near Tokyo Station"},
+                {name: "Kimuraya", location: "Ginza", hours: "9:00-21:00", specialty: "Anpan (bean bread), classic", price: "¥500", notes: "Historic, since 1877"}
+            ],
+            yamanashi: [
+                {name: "Bakery Kibune", location: "Lake Kawaguchi", hours: "7:00-17:00", specialty: "Melon pan, local jam", price: "¥700", notes: "Fuji view terrace"},
+                {name: "Oshino Hakkai Bakery", location: "Oshino", hours: "8:00-17:00", specialty: "Wasabi bread", price: "¥600", notes: "Unique local flavor"}
+            ],
+            gunma: [
+                {name: "Takasaki Bakery", location: "Takasaki", hours: "7:00-19:00", specialty: "Cream puffs, shokupan", price: "¥700", notes: "Good for pre-hike energy"}
+            ],
+            hokkaido: [
+                {name: "Marusan Bakery", location: "Shuzenji", hours: "7:00-17:00", specialty: "Wasabi bread, butter rolls", price: "¥700", notes: "Local wasabi flavor"},
+                {name: "Ryugetsu", location: "Obihiro", hours: "9:00-19:00", specialty: "Sanporoku (baumkuchen)", price: "¥1,000", notes: "Hokkaido classic souvenir"}
+            ]
+        };
+
+        // Michi-no-eki Database (Premium ones)
+        const michiNoEkiDatabase = [
+            {name: "Michi-no-eki Oze Mishima", prefecture: "Gunma", facilities: ["Onsen", "Restaurant", "Local products", "24h parking"], specialty: "Oze trail access, mountain vegetables", rating: "Premium"},
+            {name: "Michi-no-eki Hakone", prefecture: "Kanagawa", facilities: ["Restaurant", "Gift shop", "Toilets", "24h parking"], specialty: "Hakone souvenirs, black eggs", rating: "Standard"},
+            {name: "Michi-no-eki Amagi", prefecture: "Shizuoka", facilities: ["Coin shower", "Laundry", "Restaurant", "Local market", "24h parking"], specialty: "Wasabi products, mandarin oranges", rating: "Premium"},
+            {name: "Michi-no-eki Fujikawaguchiko", prefecture: "Yamanashi", facilities: ["Onsen", "Restaurant", "Tourist info", "24h parking"], specialty: "Fuji views, houtou noodles", rating: "Premium"},
+            {name: "Michi-no-eki Nikko", prefecture: "Tochigi", facilities: ["Restaurant", "Local products", "Toilets", "24h parking"], specialty: "Yuba, woodcrafts", rating: "Standard"},
+            {name: "Michi-no-eki Shiretoko Utoro", prefecture: "Hokkaido", facilities: ["Onsen", "Restaurant", "Bear info center", "24h parking"], specialty: "Seafood, drift ice products", rating: "Premium"},
+            {name: "Michi-no-eki Biei", prefecture: "Hokkaido", facilities: ["Restaurant", "Photo spots", "Local products", "24h parking"], specialty: "Potato products, lavender", rating: "Standard"},
+            {name: "Michi-no-eki Sado", prefecture: "Niigata", facilities: ["Onsen", "Restaurant", "Gold panning", "24h parking"], specialty: "Sado gold, local sake", rating: "Premium"}
+        ];
+
+        // Regional Shopping Products
+        const regionalProducts = {
+            yamanashi: [
+                {product: "Koshihikari rice", buyAt: "Farmers market at Michi-no-eki", storage: "Dry, long life", useFor: "Van cooking, onigiri"},
+                {product: "Hoto udon kits", buyAt: "Supermarket or Fudo shop", storage: "Dry, cook in van", useFor: "Quick dinner"},
+                {product: "Wine (Koshu)", buyAt: "Mercian Winery or local shop", storage: "Cool, drink within week", useFor: "Dinner pairing"},
+                {product: "Fresh wasabi", buyAt: "Wasabi Farm shop", storage: "Refrigerate 2 weeks", useFor: "Soba, grilled meat"}
+            ],
+            gunma: [
+                {product: "Yokokawa soba", buyAt: "Yokokawa Shokudo or shop", storage: "Dry, long life", useFor: "Quick meal"},
+                {product: "Konjac", buyAt: "Local market", storage: "Refrigerate", useFor: "Oden, stews"},
+                {product: "Joshu beef jerky", buyAt: "Michi-no-eki", storage: "Dry, long life", useFor: "Trail snack"}
+            ],
+            shizuoka: [
+                {product: "Wasabi paste", buyAt: "Wasabi Farm shop", storage: "Refrigerate 2 weeks", useFor: "Everything"},
+                {product: "Mikan oranges", buyAt: "Farm stand near Michi-no-eki", storage: "Eat within 5 days", useFor: "Breakfast, snack"},
+                {product: "Dried shiitake", buyAt: "Michi-no-eki Amagi", storage: "Dry, van storage OK", useFor: "Rice, soups"},
+                {product: "Wasabi salt", buyAt: "Michi-no-eki shop", storage: "Long life", useFor: "Seasoning"}
+            ],
+            hokkaido: [
+                {product: "Soup curry roux", buyAt: "Sapporo supermarket", storage: "Dry", useFor: "Van cooking"},
+                {product: "Genghis Khan sauce", buyAt: "Sapporo Beer Garden shop", storage: "Refrigerate after open", useFor: "Lamb BBQ"},
+                {product: "Fresh dairy", buyAt: "Farm direct", storage: "Refrigerate", useFor: "Breakfast, coffee"},
+                {product: "Seafood donburi set", buyAt: "Hakodate morning market", storage: "Eat same day", useFor: "Lunch"}
+            ],
+            nagano: [
+                {product: "Shinshu soba", buyAt: "Matsumoto or local shop", storage: "Dry", useFor: "Quick dinner"},
+                {product: "Nozawana pickles", buyAt: "Ogawa-ya or market", storage: "Refrigerate", useFor: "Side dish, rice"},
+                {product: "Apples", buyAt: "Orchard or Michi-no-eki", storage: "1 week", useFor: "Snack, breakfast"},
+                {product: "Sake (local)", buyAt: "Brewery or Michi-no-eki", storage: "Cool", useFor: "Dinner"}
+            ]
+        };
+
+        let selectedMountainsList = [];
+        let selectedRegions = [];
+        let currentTier = 'all';
+
+        // Initialize
+        document.getElementById('tripStartDate').valueAsDate = new Date(Date.now() + 86400000);
+        populateRegions();
+        populateMountains();
+
+        function populateRegions() {
+            const grid = document.getElementById('regionGrid');
+            Object.keys(prefectures).forEach(region => {
+                const div = document.createElement('div');
+                div.className = 'region-card border-2 border-gray-200 rounded-lg p-4 cursor-pointer hover:border-indigo-500 transition';
+                div.onclick = () => toggleRegion(region, div);
+                div.innerHTML = `
+                    <h3 class="font-bold text-gray-900 capitalize">${region}</h3>
+                    <p class="text-xs text-gray-500 mt-1">${prefectures[region].slice(0, 3).join(', ')}${prefectures[region].length > 3 ? '...' : ''}</p>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function toggleRegion(region, element) {
+            if (selectedRegions.includes(region)) {
+                selectedRegions = selectedRegions.filter(r => r !== region);
+                element.classList.remove('border-indigo-500', 'bg-indigo-50');
+            } else {
+                selectedRegions.push(region);
+                element.classList.add('border-indigo-500', 'bg-indigo-50');
+            }
+        }
+
+        function populateMountains() {
+            const grid = document.getElementById('mountainsGrid');
+            const regionSelect = document.getElementById('regionFilter');
+            
+            // Populate region filter
+            const allPrefectures = Object.values(prefectures).flat();
+            allPrefectures.forEach(pref => {
+                const option = document.createElement('option');
+                option.value = pref;
+                option.textContent = pref;
+                regionSelect.appendChild(option);
+            });
+
+            renderMountains(mountainDatabase);
+        }
+
+        function renderMountains(mountains) {
+            const grid = document.getElementById('mountainsGrid');
+            grid.innerHTML = '';
+            
+            mountains.forEach((mtn, idx) => {
+                const card = createMountainCard(mtn, idx);
+                grid.appendChild(card);
+            });
+        }
+
+        function createMountainCard(mtn, idx) {
+            const div = document.createElement('div');
+            div.className = `mountain-card bg-white border-2 border-gray-200 rounded-lg p-4 cursor-pointer tier-${mtn.tier}`;
+            div.dataset.idx = mountainDatabase.indexOf(mtn);
+            div.onclick = () => toggleMountain(mountainDatabase.indexOf(mtn));
+            
+            const diffClass = `difficulty-${mtn.difficulty}`;
+            const diffText = mtn.difficulty.charAt(0).toUpperCase() + mtn.difficulty.slice(1);
+            const tierBadge = mtn.tier === 'top100' ? '🏆 Top 100' : (mtn.tier === 'highlyrated' ? '⭐ Highly Rated' : (mtn.tier === 'easy' ? '🌱 Easy' : '⛺ Multi-day'));
+            
+            div.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <h4 class="font-bold text-gray-900 text-sm">${mtn.name}</h4>
+                    <span class="${diffClass} text-white text-xs px-2 py-1 rounded">${diffText}</span>
+                </div>
+                <p class="text-xs text-gray-600 mb-1">${mtn.prefecture} • ${mtn.height}m</p>
+                <div class="flex items-center text-xs text-gray-500 mb-2">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    ${mtn.time}
+                </div>
+                <div class="text-xs text-gray-500 mb-2">
+                    <span class="bg-gray-100 px-2 py-1 rounded">${mtn.trailhead}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-medium text-indigo-600">${tierBadge}</span>
+                    ${mtn.tattooOnsen ? '<span class="text-xs text-green-600">♨️ Tattoo OK</span>' : ''}
+                </div>
+            `;
+            return div;
+        }
+
+        function toggleMountain(idx) {
+            const card = document.querySelector(`[data-idx="${idx}"]`);
+            if (selectedMountainsList.includes(idx)) {
+                selectedMountainsList = selectedMountainsList.filter(i => i !== idx);
+                card.classList.remove('selected');
+            } else {
+                selectedMountainsList.push(idx);
+                card.classList.add('selected');
+            }
+            updateSelectedMountains();
+        }
+
+        function updateSelectedMountains() {
+            const container = document.getElementById('selectedMountains');
+            const list = document.getElementById('selectedMountainsList');
+            
+            if (selectedMountainsList.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            list.innerHTML = selectedMountainsList.map(idx => {
+                const mtn = mountainDatabase[idx];
+                return `<span class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium">${mtn.name}</span>`;
+            }).join('');
+        }
+
+        function filterByTier(tier) {
+            currentTier = tier;
+            
+            // Update button styles
+            document.querySelectorAll('.tier-filter').forEach(btn => {
+                btn.classList.remove('bg-gray-800', 'text-white');
+                btn.classList.add('bg-gray-100');
+            });
+            event.target.classList.remove('bg-gray-100');
+            event.target.classList.add('bg-gray-800', 'text-white');
+            
+            filterMountains();
+        }
+
+        function filterMountains() {
+            const diff = document.getElementById('difficultyFilter').value;
+            const dur = document.getElementById('durationFilter').value;
+            const reg = document.getElementById('regionFilter').value;
+            
+            let filtered = mountainDatabase;
+            
+            if (currentTier !== 'all') {
+                filtered = filtered.filter(m => m.tier === currentTier);
+            }
+            if (diff !== 'all') filtered = filtered.filter(m => m.difficulty === diff);
+            if (dur !== 'all') filtered = filtered.filter(m => m.duration === dur);
+            if (reg !== 'all') filtered = filtered.filter(m => m.prefecture.includes(reg));
+            
+            renderMountains(filtered);
+        }
+
+        function toggleHikingSection() {
+            // Handled by step navigation
+        }
+
+        function goToStep1() {
+            hideAllSteps();
+            document.getElementById('step1').classList.remove('hidden');
+        }
+
+        function goToStep2() {
+            hideAllSteps();
+            document.getElementById('step2').classList.remove('hidden');
+            const startLoc = document.getElementById('startLocation');
+            document.getElementById('displayStart').textContent = startLoc.options[startLoc.selectedIndex].text;
+        }
+
+        function goToStep3() {
+            if (selectedRegions.length === 0) {
+                alert('Please select at least one region');
+                return;
+            }
+            hideAllSteps();
+            document.getElementById('step3').classList.remove('hidden');
+        }
+
+        function goToStep4() {
+            hideAllSteps();
+            if (document.getElementById('interestHiking').checked) {
+                document.getElementById('step4').classList.remove('hidden');
+            } else {
+                generateItinerary();
+            }
+        }
+
+        function skipToGenerate() {
+            generateItinerary();
+        }
+
+        function hideAllSteps() {
+            ['step1', 'step2', 'step3', 'step4', 'loadingState', 'resultsSection'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function generateItinerary() {
+            hideAllSteps();
+            document.getElementById('loadingState').classList.remove('hidden');
+            
+            setTimeout(() => {
+                const itinerary = createSmartItinerary();
+                displayItinerary(itinerary);
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('resultsSection').classList.remove('hidden');
+                document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+            }, 2000);
+        }
+
+        function createSmartItinerary() {
+            const totalDays = parseInt(document.getElementById('totalDays').value);
+            const startDate = new Date(document.getElementById('tripStartDate').value);
+            const hasTattoo = document.getElementById('hasTattoo').checked;
+            const vanCooking = document.getElementById('vanCooking').checked;
+            const parkingPref = document.querySelector('input[name="parking"]:checked').value;
+            const maxConsecutive = parseInt(document.getElementById('consecutiveDays').value);
+            const includeFerry = document.getElementById('includeFerry').checked;
+            
+            const dietary = Array.from(document.querySelectorAll('.dietary-restriction:checked')).map(cb => cb.value);
+            const interests = Array.from(document.querySelectorAll('.interest-check:checked')).map(cb => cb.value);
+            
+            const itinerary = [];
+            let currentDate = new Date(startDate);
+            let consecutiveHikes = 0;
+            let lastWasHike = false;
+            
+            // Distribute selected mountains
+            const mountainDays = [];
+            selectedMountainsList.forEach((mtnIdx, i) => {
+                const mtn = mountainDatabase[mtnIdx];
+                // Check if mountain is in season
+                const month = currentDate.getMonth() + 1;
+                const inSeason = checkSeason(mtn, month);
+                
+                if (!inSeason) {
+                    // Push to later in trip if possible
+                    const laterDay = Math.min(totalDays - 2, Math.floor((i + 1) / selectedMountainsList.length * (totalDays - 2)) + 5);
+                    mountainDays.push({ day: laterDay, mountain: mtn, delayed: true });
+                } else {
+                    const day = Math.floor((i / selectedMountainsList.length) * (totalDays - 2)) + 2;
+                    mountainDays.push({ day, mountain: mtn, delayed: false });
+                }
+            });
+            
+            // Generate days
+            for (let i = 1; i <= totalDays; i++) {
+                const dayPlan = {
+                    day: i,
+                    date: new Date(currentDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+                    type: 'travel',
+                    location: getLocationForDay(i, totalDays, selectedRegions),
+                    accommodation: null,
+                    meals: {},
+                    activities: [],
+                    notes: [],
+                    shopping: []
+                };
+                
+                // Check if hiking day
+                const hikePlan = mountainDays.find(m => m.day === i);
+                
+                if (hikePlan) {
+                    // Check consecutive limit
+                    if (consecutiveHikes >= maxConsecutive) {
+                        // Force rest day before
+                        dayPlan.type = 'rest';
+                        dayPlan.notes.push(`Rest day inserted: Max ${maxConsecutive} consecutive hikes reached`);
+                        consecutiveHikes = 0;
+                        lastWasHike = false;
+                        
+                        // Push hike to next day if possible
+                        const nextAvailable = mountainDays.find(m => m.day > i && !m.assigned);
+                        if (nextAvailable) {
+                            nextAvailable.day = i + 1;
+                        }
+                    } else {
+                        // Assign hike
+                        dayPlan.type = 'hiking';
+                        dayPlan.mountain = hikePlan.mountain;
+                        dayPlan.delayed = hikePlan.delayed;
+                        
+                        // Determine if overnight at trailhead needed
+                        const isWeekend = currentDate.getDay() === 0 || currentDate.getDay() === 6;
+                        const isHoliday = checkHoliday(currentDate);
+                        const isLongHike = parseInt(hikePlan.mountain.time.split('-')[0]) >= 5;
+                        
+                        if ((isWeekend || isHoliday || isLongHike) && hikePlan.mountain.parking.includes('Free')) {
+                            dayPlan.accommodation = {
+                                type: 'trailhead',
+                                name: hikePlan.mountain.trailhead,
+                                parking: hikePlan.mountain.parking,
+                                overnight: true,
+                                toilet: hikePlan.mountain.hut !== 'None needed' && hikePlan.mountain.hut !== 'None',
+                                reason: isWeekend || isHoliday ? 'Weekend/Holiday - secure parking early' : 'Long hike - early start recommended'
+                            };
+                            
+                            // Previous day adjustment
+                            if (i > 1 && itinerary[i-2].type !== 'hiking') {
+                                itinerary[i-2].notes.push(`Approach evening: Drive to ${hikePlan.mountain.trailhead}`);
+                                itinerary[i-2].accommodation = dayPlan.accommodation;
+                            }
+                        } else {
+                            // Find parking based on preference
+                            dayPlan.accommodation = findParking(dayPlan.location, parkingPref, 'trailhead', hasTattoo);
+                        }
+                        
+                        consecutiveHikes++;
+                        lastWasHike = true;
+                        
+                        // Recovery suggestion
+                        if (consecutiveHikes >= 2) {
+                            dayPlan.notes.push('Recovery recommended tomorrow');
+                        }
+                    }
+                } else {
+                    // Reset consecutive counter
+                    if (lastWasHike) {
+                        consecutiveHikes = 0;
+                        lastWasHike = false;
+                    }
+                    
+                    // Check if rest day needed
+                    if (i % 7 === 0 || (consecutiveHikes > 0 && consecutiveHikes >= maxConsecutive - 1)) {
+                        dayPlan.type = 'rest';
+                        dayPlan.notes.push('Rest day: Laundry, van organization, local exploration');
+                    }
+                    
+                    // Regular accommodation
+                    if (!dayPlan.accommodation) {
+                        dayPlan.accommodation = findParking(dayPlan.location, parkingPref, dayPlan.type, hasTattoo);
+                    }
+                }
+                
+                // Meals
+                dayPlan.meals = generateMeals(dayPlan, dietary, vanCooking, interests, currentDate);
+                
+                // Onsen/Sento
+                if (interests.includes('onsen')) {
+                    const bath = findBath(dayPlan, hasTattoo, parkingPref);
+                    if (bath) {
+                        if (bath.type === 'sento') {
+                            dayPlan.sento = bath;
+                        } else {
+                            dayPlan.onsen = bath;
+                        }
+                    }
+                }
+                
+                // Brewery
+                if (interests.includes('breweries') && Math.random() > 0.7) {
+                    dayPlan.brewery = generateBrewery(dayPlan.location);
+                }
+                
+                // Shopping
+                dayPlan.shopping = generateShopping(dayPlan.location, currentDate);
+                
+                // Ferry check
+                if (includeFerry && i === Math.floor(totalDays / 2)) {
+                    const ferry = checkFerryRoute(dayPlan.location);
+                    if (ferry) {
+                        dayPlan.ferry = ferry;
+                        dayPlan.notes.push(`Ferry option: ${ferry.route}`);
+                    }
+                }
+                
+                itinerary.push(dayPlan);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            
+            return itinerary;
+        }
+
+        function checkSeason(mountain, month) {
+            if (mountain.bestSeason.includes('July') && month >= 7 && month <= 9) return true;
+            if (mountain.bestSeason.includes('Year-round')) return true;
+            if (mountain.bestSeason.includes('April-November') && month >= 4 && month <= 11) return true;
+            if (mountain.bestSeason.includes('May-November') && month >= 5 && month <= 11) return true;
+            if (mountain.bestSeason.includes('June-October') && month >= 6 && month <= 10) return true;
+            if (mountain.bestSeason.includes('October') && month === 10) return true;
+            return false;
+        }
+
+        function checkHoliday(date) {
+            // Simplified - would need actual Japan holiday calendar
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            // Golden Week, Obon, New Year, etc.
+            if (month === 5 && day >= 3 && day <= 5) return true; // Golden Week
+            if (month === 8 && day >= 13 && day <= 15) return true; // Obon
+            if (month === 1 && day >= 1 && day <= 3) return true; // New Year
+            return false;
+        }
+
+        function getLocationForDay(day, total, regions) {
+            // Simplified location rotation based on regions
+            const regionMap = {
+                hokkaido: ['Sapporo', 'Furano', 'Biei', 'Hakodate'],
+                tohoku: ['Sendai', 'Aomori', 'Akita'],
+                kanto: ['Tokyo', 'Nikko', 'Gunma', 'Chiba'],
+                chubu: ['Nagano', 'Yamanashi', 'Niigata', 'Shizuoka'],
+                kansai: ['Kyoto', 'Osaka', 'Nara', 'Wakayama'],
+                chugoku: ['Hiroshima', 'Okayama'],
+                shikoku: ['Tokushima', 'Kochi'],
+                kyushu: ['Fukuoka', 'Kumamoto', 'Kagoshima'],
+                okinawa: ['Naha']
+            };
+            
+            if (regions.length === 0) regions = ['kanto'];
+            
+            const region = regions[Math.floor((day / total) * regions.length)] || regions[0];
+            const locations = regionMap[region] || ['Tokyo'];
+            return locations[day % locations.length];
+        }
+
+        function findParking(location, preference, dayType, tattooOK) {
+            // Find michi-no-eki
+            const michi = michiNoEkiDatabase.find(m => m.name.includes(location)) || 
+                         michiNoEkiDatabase[Math.floor(Math.random() * michiNoEkiDatabase.length)];
+            
+            if (preference === 'free' || preference === 'mixed') {
+                if (michi) {
+                    return {
+                        type: 'michi-no-eki',
+                        name: michi.name,
+                        price: 'Free',
+                        facilities: michi.facilities,
+                        rating: michi.rating,
+                        specialty: michi.specialty
+                    };
+                }
+                return {
+                    type: 'scenic',
+                    name: `${location} Scenic Parking`,
+                    price: 'Free',
+                    facilities: ['Toilet', 'Vending machine'],
+                    note: 'Stealth camping - arrive late, leave early'
+                };
+            } else {
+                // Paid priority
+                return {
+                    type: 'rv-park',
+                    name: `${location} Auto Camp`,
+                    price: '¥2,000-3,500',
+                    facilities: ['Shower', 'Toilet', 'Power', 'WiFi'],
+                    note: 'Full facilities, reservation recommended'
+                };
+            }
+        }
+
+        function generateMeals(dayPlan, dietary, vanCooking, interests, date) {
+            const meals = {};
+            const hour = date.getHours();
+            
+            // Breakfast
+            if (dayPlan.type === 'hiking' && dayPlan.mountain) {
+                const hikeTime = parseInt(dayPlan.mountain.time.split('-')[0]);
+                if (hikeTime >= 5) {
+                    // Early start
+                    meals.breakfast = {
+                        type: 'Pre-prepared',
+                        source: 'Convenience store night before',
+                        items: ['Onigiri', 'Banana', 'Energy bar'],
+                        price: '¥600',
+                        time: '5:00 AM at trailhead',
+                        note: 'Prepare night before - bakery may closed'
+                    };
+                } else {
+                    meals.breakfast = {
+                        type: 'Bakery',
+                        source: 'Local bakery (if open 7 AM)',
+                        fallback: 'Convenience store',
+                        price: '¥800',
+                        time: '6:30 AM'
+                    };
+                }
+            } else {
+                meals.breakfast = {
+                    type: 'Bakery/Van',
+                    source: vanCooking ? 'Cook at parking' : 'Local bakery',
+                    price: vanCooking ? '¥500' : '¥800',
+                    time: '8:00 AM'
+                };
+            }
+            
+            // Lunch
+            if (dayPlan.type === 'hiking') {
+                meals.lunch = {
+                    type: 'Packed/Trail',
+                    source: 'Convenience store or prepared',
+                    items: ['Sandwich', 'Onigiri', 'Chocolate'],
+                    price: '¥800',
+                    location: 'Summit or trail'
+                };
+            } else {
+                const isBusyDay = dayPlan.activities.length > 2;
+                meals.lunch = {
+                    type: isBusyDay ? 'Quick' : 'Relaxed',
+                    source: isBusyDay ? 'Michi-no-eki food court' : 'Local restaurant',
+                    price: isBusyDay ? '¥1,000' : '¥1,500',
+                    time: isBusyDay ? '30 min' : '1 hour'
+                };
+            }
+            
+            // Dinner
+            const isCookingNight = vanCooking && (dayPlan.type === 'rest' || Math.random() > 0.6);
+            const hasBrewery = dayPlan.brewery;
+            
+            if (hasBrewery) {
+                meals.dinner = {
+                    type: 'Brewery',
+                    location: dayPlan.brewery.name,
+                    price: '¥2,500',
+                    note: 'Tasting menu available, designate driver'
+                };
+            } else if (isCookingNight) {
+                meals.dinner = {
+                    type: 'Van Cooking',
+                    source: 'Michi-no-eki market',
+                    ingredients: ['Local vegetables', 'Protein', 'Rice/noodles'],
+                    price: '¥1,500',
+                    note: 'Cook at scenic spot'
+                };
+            } else {
+                // Find restaurant
+                const regionRestaurants = restaurantDatabase[dayPlan.location.toLowerCase()] || restaurantDatabase['tokyo'];
+                const suitable = regionRestaurants.filter(r => {
+                    if (dietary.includes('vegetarian') && r.type.includes('meat')) return false;
+                    if (dietary.includes('noBeef') && r.specialty.includes('beef')) return false;
+                    return true;
+                });
+                
+                const restaurant = suitable[0] || regionRestaurants[0];
+                meals.dinner = {
+                    type: 'Restaurant',
+                    name: restaurant ? restaurant.name : 'Local restaurant',
+                    cuisine: restaurant ? restaurant.type : 'Regional',
+                    price: restaurant ? restaurant.price : '¥2,000',
+                    hours: restaurant ? restaurant.hours : '17:00-21:00',
+                    specialty: restaurant ? restaurant.specialty : 'Local dish',
+                    note: 'Verify hours before visiting'
+                };
+            }
+            
+            return meals;
+        }
+
+        function findBath(dayPlan, tattooOK, parkingPref) {
+            // Prioritize convenience: near accommodation or on route
+            const location = dayPlan.location;
+            
+            // Check for sento first (convenient, urban)
+            const sento = sentoDatabase.find(s => s.prefecture === getPrefecture(location) && (tattooOK ? s.tattoo : true));
+            
+            // Check onsen
+            const onsen = onsenDatabase.find(o => o.prefecture === getPrefecture(location) && (tattooOK ? o.tattoo : true));
+            
+            // After hike: prioritize onsen
+            if (dayPlan.type === 'hiking') {
+                if (onsen) return {...onsen, type: 'onsen'};
+                if (sento) return {...sento, type: 'sento'};
+            }
+            
+            // Rest day: sento for shower if no onsen nearby
+            if (dayPlan.type === 'rest' && sento && !onsen) {
+                return {...sento, type: 'sento'};
+            }
+            
+            if (onsen) return {...onsen, type: 'onsen'};
+            if (sento) return {...sento, type: 'sento'};
+            
+            return null;
+        }
+
+        function getPrefecture(location) {
+            const map = {
+                'Tokyo': 'Tokyo', 'Chiba': 'Chiba', 'Yokohama': 'Kanagawa',
+                'Hakone': 'Kanagawa', 'Kawaguchi': 'Yamanashi', 'Nagano': 'Nagano',
+                'Sapporo': 'Hokkaido', 'Fukuoka': 'Fukuoka', 'Kyoto': 'Kyoto',
+                'Osaka': 'Osaka', 'Hiroshima': 'Hiroshima', 'Sendai': 'Miyagi'
+            };
+            return map[location] || 'Tokyo';
+        }
+
+        function generateBrewery(location) {
+            const regionBreweries = breweryDatabase.filter(b => b.location.includes(location) || b.prefecture === getPrefecture(location));
+            return regionBreweries[0] || breweryDatabase[0];
+        }
+
+        function generateShopping(location, date) {
+            const month = date.getMonth() + 1;
+            const products = regionalProducts[location.toLowerCase()] || regionalProducts['tokyo'];
+            
+            // Filter by season
+            return products.filter(p => {
+                if (p.product.includes('mikan') && month !== 10 && month !== 11 && month !== 12) return false;
+                if (p.product.includes('lavender') && month !== 7) return false;
+                return true;
+            }).slice(0, 2);
+        }
+
+        function checkFerryRoute(location) {
+            if (location === 'Aomori') return ferryDatabase[0];
+            if (location === 'Niigata') return ferryDatabase[1];
+            return null;
+        }
+
+        function displayItinerary(itinerary) {
+            const container = document.getElementById('itineraryContainer');
+            const startLoc = document.getElementById('startLocation').value;
+            document.getElementById('tripSummary').textContent = 
+                `${itinerary.length} days • Loop from ${startLoc} • ${itinerary[0].date} - ${itinerary[itinerary.length-1].date}`;
+            
+            // Route visualization
+            const routeViz = document.getElementById('routeVisualization');
+            routeViz.innerHTML = itinerary.map((day, i) => `
+                <div class="flex items-center ${i > 0 ? 'ml-4' : ''}">
+                    <div class="text-center">
+                        <div class="w-12 h-12 rounded-full ${day.type === 'hiking' ? 'bg-green-500' : (day.type === 'rest' ? 'bg-blue-400' : 'bg-indigo-500')} text-white flex items-center justify-center font-bold text-sm">
+                            ${day.day}
+                        </div>
+                        <p class="text-xs mt-1 text-gray-600 whitespace-nowrap">${day.location}</p>
+                    </div>
+                    ${i < itinerary.length - 1 ? '<div class="w-8 h-0.5 bg-gray-300 ml-4"></div>' : ''}
+                </div>
+            `).join('');
+            
+            container.innerHTML = '';
+            
+            itinerary.forEach((day, index) => {
+                const card = document.createElement('div');
+                card.className = `day-card relative pl-8 md:pl-12 ${day.type === 'rest' ? 'rest-day' : ''} ${day.type === 'hiking' ? 'hiking-day' : ''}`;
+                
+                const line = index < itinerary.length - 1 ? '<div class="route-line"></div>' : '';
+                
+                let specialContent = '';
+                
+                // Ferry
+                if (day.ferry) {
+                    specialContent += `
+                        <div class="ferry-route rounded-lg p-3 mb-4">
+                            <p class="text-sm font-bold text-indigo-900">⛴️ ${day.ferry.route}</p>
+                            <p class="text-xs text-indigo-700">${day.ferry.duration} • ${day.ferry.price} • ${day.ferry.schedule}</p>
+                            <p class="text-xs text-indigo-600 mt-1">${day.ferry.notes}</p>
+                        </div>
+                    `;
+                }
+                
+                // Hiking
+                if (day.type === 'hiking' && day.mountain) {
+                    const seasonWarning = day.delayed ? '<span class="text-orange-600 text-xs font-bold">⚠️ Delayed to match season</span>' : '';
+                    specialContent += `
+                        <div class="bg-green-50 rounded-lg p-4 border-l-4 border-green-500 mb-4">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-green-900 flex items-center text-lg">
+                                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                                        ${day.mountain.name} (${day.mountain.height}m)
+                                    </h4>
+                                    ${seasonWarning}
+                                    <p class="text-sm text-green-700 mt-1">Trailhead: ${day.mountain.trailhead}</p>
+                                    <div class="flex gap-4 mt-2 text-xs text-green-600">
+                                        <span>⏱️ ${day.mountain.time}</span>
+                                        <span>📈 ${day.mountain.elevationGain}m gain</span>
+                                        <span class="difficulty-${day.mountain.difficulty} text-white px-2 rounded">${day.mountain.difficulty}</span>
+                                    </div>
+                                    <p class="text-xs text-green-600 mt-1">Best season: ${day.mountain.bestSeason}</p>
+                                </div>
+                                <div class="text-right">
+                                    ${day.accommodation?.overnight ? '<span class="bg-green-200 text-green-800 px-3 py-1 rounded-full text-xs font-bold">OVERNIGHT</span>' : ''}
+                                    <p class="text-xs text-green-600 mt-1">${day.mountain.parking}</p>
+                                </div>
+                            </div>
+                            ${day.accommodation?.reason ? `<p class="text-xs text-green-700 mt-2 font-medium">💡 ${day.accommodation.reason}</p>` : ''}
+                        </div>
+                    `;
+                }
+                
+                // Sento (prioritize if convenient)
+                if (day.sento) {
+                    specialContent += `
+                        <div class="sento-option rounded-lg p-3 mb-4 border-l-4 border-blue-400">
+                            <p class="text-sm font-bold text-blue-900">🛁 ${day.sento.name} (Sento)</p>
+                            <p class="text-xs text-blue-700">${day.sento.price} • ${day.sento.hours} • ${day.sento.near}</p>
+                            <p class="text-xs text-blue-600">${day.sento.notes}</p>
+                            ${day.sento.tattoo ? '<span class="text-xs text-green-600">Tattoo OK</span>' : ''}
+                        </div>
+                    `;
+                } else if (day.onsen) {
+                    specialContent += `
+                        <div class="bg-blue-50 rounded-lg p-3 mb-4 border-l-4 border-blue-500 ${day.onsen.tattoo ? 'onsen-tattoo-friendly' : ''}">
+                            <p class="text-sm font-bold text-blue-900">♨️ ${day.onsen.name}</p>
+                            <p class="text-xs text-blue-700">${day.onsen.type} • ${day.onsen.price} • Hours: ${day.onsen.hours}</p>
+                            <p class="text-xs text-blue-600">${day.onsen.notes}</p>
+                            <div class="flex gap-2 mt-1 text-xs">
+                                ${day.onsen.swimsuit ? '<span class="text-orange-600">Swimsuit required</span>' : '<span class="text-gray-500">No swimsuit</span>'}
+                                ${day.onsen.mixed ? '<span class="text-orange-600">Mixed gender</span>' : '<span class="text-gray-500">Gender separated</span>'}
+                                ${day.onsen.tattoo ? '<span class="text-green-600">Tattoo OK</span>' : '<span class="text-red-600">No tattoos</span>'}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // Brewery
+                if (day.brewery) {
+                    specialContent += `
+                        <div class="brewery-stop rounded-lg p-3 mb-4 border-l-4 border-yellow-500">
+                            <p class="text-sm font-bold text-yellow-900">🍺 ${day.brewery.name} (${day.brewery.type})</p>
+                            <p class="text-xs text-yellow-700">${day.brewery.location} • ${day.brewery.price} • Hours: ${day.brewery.hours}</p>
+                            <p class="text-xs text-yellow-600">${day.brewery.notes}</p>
+                            ${day.brewery.tour ? '<span class="text-xs bg-yellow-200 px-2 rounded">Tour available</span>' : ''}
+                        </div>
+                    `;
+                }
+                
+                // Shopping
+                if (day.shopping && day.shopping.length > 0) {
+                    specialContent += `
+                        <div class="bg-orange-50 rounded-lg p-3 mb-4 border-l-4 border-orange-400">
+                            <p class="text-sm font-bold text-orange-900">🛒 Buy Here:</p>
+                            ${day.shopping.map(s => `
+                                <div class="text-xs text-orange-800 mt-1">
+                                    <span class="font-medium">${s.product}</span> - ${s.buyAt} (${s.storage})
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                
+                card.innerHTML = `
+                    ${line}
+                    <div class="absolute left-0 top-0 w-12 h-12 ${day.type === 'hiking' ? 'bg-green-600' : (day.type === 'rest' ? 'bg-blue-500' : 'bg-indigo-600')} rounded-full flex items-center justify-center text-white font-bold day-marker z-10">
+                        ${day.day}
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden card-hover">
+                        <div class="${day.type === 'hiking' ? 'bg-green-600' : (day.type === 'rest' ? 'bg-blue-500' : 'bg-indigo-600')} px-6 py-4 text-white">
+                            <div class="flex justify-between items-center">
+                                <h3 class="text-xl font-bold">${day.location} ${day.type === 'hiking' ? '🥾' : (day.type === 'rest' ? '😌' : '🚐')}</h3>
+                                <span class="text-sm opacity-90">${day.date}</span>
+                            </div>
+                            <p class="text-sm opacity-90 mt-1">${day.type === 'hiking' ? 'Hiking Day' : (day.type === 'rest' ? 'Rest Day' : 'Travel Day')}</p>
+                        </div>
+                        
+                        <div class="p-6">
+                            ${specialContent}
+                            
+                            <div class="grid grid-cols-3 gap-3 mb-4">
+                                <div class="bg-gray-50 rounded p-3">
+                                    <p class="text-xs text-gray-500 mb-1">BREAKFAST</p>
+                                    <p class="text-sm font-medium">${day.meals.breakfast?.type || 'TBD'}</p>
+                                    <p class="text-xs text-gray-600">${day.meals.breakfast?.price || ''}</p>
+                                    ${day.meals.breakfast?.note ? `<p class="text-xs text-orange-600 mt-1">${day.meals.breakfast.note}</p>` : ''}
+                                </div>
+                                <div class="bg-gray-50 rounded p-3">
+                                    <p class="text-xs text-gray-500 mb-1">LUNCH</p>
+                                    <p class="text-sm font-medium">${day.meals.lunch?.type || 'Local'}</p>
+                                    <p class="text-xs text-gray-600">${day.meals.lunch?.price || ''}</p>
+                                </div>
+                                <div class="${day.meals.dinner?.type === 'Van Cooking' ? 'cooking-night bg-green-50' : 'bg-gray-50'} rounded p-3">
+                                    <p class="text-xs text-gray-500 mb-1">DINNER</p>
+                                    <p class="text-sm font-medium">${day.meals.dinner?.name || day.meals.dinner?.type || 'Restaurant'}</p>
+                                    <p class="text-xs text-gray-600">${day.meals.dinner?.price || ''}</p>
+                                    ${day.meals.dinner?.hours ? `<p class="text-xs text-orange-600">Hours: ${day.meals.dinner.hours}</p>` : ''}
+                                    ${day.meals.dinner?.type === 'Van Cooking' ? '<p class="text-xs text-green-600 mt-1">🍳 Cook in van</p>' : ''}
+                                </div>
+                            </div>
+                            
+                            ${day.accommodation ? `
+                            <div class="bg-purple-50 rounded-lg p-3 border-l-4 border-purple-500 mb-4">
+                                <p class="text-sm font-bold text-purple-900">🅿️ ${day.accommodation.name}</p>
+                                <p class="text-xs text-purple-700">${day.accommodation.price} • ${day.accommodation.facilities?.join(', ') || 'Parking'}</p>
+                                ${day.accommodation.specialty ? `<p class="text-xs text-purple-600">${day.accommodation.specialty}</p>` : ''}
+                            </div>
+                            ` : ''}
+                            
+                            ${day.notes.length > 0 ? `
+                            <div class="mt-4 text-sm text-gray-600 bg-yellow-50 p-3 rounded border-l-4 border-yellow-400">
+                                ${day.notes.map(n => `• ${n}`).join('<br>')}
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function resetPlanner() {
+            location.reload();
+        }
+
+        function editItinerary() {
+            alert('Edit feature: Drag days to reorder, click to modify (coming in v2)');
+        }
+
+        function exportPDF() {
+            alert('PDF export with maps and detailed specs (coming soon)');
+        }
+
+        function shareItinerary() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                alert('Itinerary link copied to clipboard!');
+            });
+        }
+    </script>
+</body>
+</html>
